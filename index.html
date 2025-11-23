@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Indian Constitution Quiz - Secure Student Portal</title>
+
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5a5;--muted:#94a3b8;--danger:#ef4444;}
+  body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071026 0%, #071b2a 100%);color:#e6eef6;margin:0;padding:24px;box-sizing:border-box}
+  .container{max-width:980px;margin:0 auto}
+  .card{background:rgba(255,255,255,0.03);padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.5);margin-bottom:16px}
+  h1,h2{margin:0 0 12px 0}
+  label{display:block;margin:8px 0 4px;color:var(--muted);font-size:14px}
+  input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  button{background:var(--accent);border:none;padding:10px 14px;border-radius:8px;color:#022;cursor:pointer;font-weight:600}
+  .danger{background:var(--danger);color:#fff}
+  .q{padding:12px;border-radius:8px;background:rgba(0,0,0,0.2);margin-bottom:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .top-row{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .timer{font-weight:700}
+  .hidden{display:none}
+  ul { margin-top:6px }
+  .footer{font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- LOGIN CARD -->
+  <div class="card" id="prelogin">
+    <h1>Indian Constitution Quiz — Student Portal</h1>
+
+    <p><strong>Instructions:</strong></p>
+    <ul>
+      <li>Login using 10-digit mobile number.</li>
+      <li>Only 1 attempt allowed per student.</li>
+      <li>Timer: 50 minutes.</li>
+      <li>Anti-malfunction: No copy, paste, right-click or tab switching.</li>
+    </ul>
+
+    <label>Mobile Number</label>
+    <input id="mobile" placeholder="10-digit mobile number" />
+
+    <button id="studentLoginBtn" style="margin-top:12px;">Start Test</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card hidden" id="quizCard">
+    <div class="top-row">
+      <div>
+        <h2 id="welcome">Welcome Student</h2>
+        <div class="small">Mobile: <span id="showMobile"></span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="timer" id="timer">50:00</div>
+        <div class="small">Time Remaining</div>
+      </div>
+    </div>
+
+    <div id="questions"></div>
+
+    <button id="submitBtn" class="danger" style="margin-top:8px;">Submit Test</button>
+  </div>
+
+  <div class="footer">© 2025 — Results secured to Instructor Drive</div>
+</div>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/*---------------------------------------------------------------
+    FIXED QUESTIONS JSON
+---------------------------------------------------------------*/
+const QUESTIONS = [
+   {"id":1,"question":"Who is known as the father of the Indian Constitution?","options":{"a":"Jawaharlal Nehru","b":"B.R. Ambedkar","c":"Rajendra Prasad","d":"Sardar Patel"},"answer":{"option":"b","text":"B.R. Ambedkar"}},
+  {"id":2,"question":"When was the Constituent Assembly formed?","options":{"a":"1946","b":"1947","c":"1948","d":"1950"},"answer":{"option":"a","text":"1946"}},
+  {"id":3,"question":"When did the Constitution of India come into force?","options":{"a":"15 August 1947","b":"26 November 1949","c":"26 January 1950","d":"2 October 1950"},"answer":{"option":"c","text":"26 January 1950"}},
+  {"id":4,"question":"Who was the Chairman of the Drafting Committee?","options":{"a":"Jawaharlal Nehru","b":"Dr. Rajendra Prasad","c":"B.R. Ambedkar","d":"Sardar Vallabhbhai Patel"},"answer":{"option":"c","text":"B.R. Ambedkar"}},
+  {"id":5,"question":"The Preamble begins with the words—","options":{"a":"We, the Government of India","b":"We, the People of India","c":"Our Nation India","d":"Indian Republic"},"answer":{"option":"b","text":"We, the People of India"}},
+  {"id":6,"question":"The Constitution declares India as a—","options":{"a":"Socialist, Democratic Republic","b":"Sovereign, Socialist, Secular, Democratic Republic","c":"Federal, Democratic Republic","d":"Unitary, Secular Republic"},"answer":{"option":"b","text":"Sovereign, Socialist, Secular, Democratic Republic"}},
+  {"id":7,"question":"A constitution is a—","options":{"a":"Set of ordinary laws","b":"Set of fundamental rules","c":"Document of wishes","d":"Government plan"},"answer":{"option":"b","text":"Set of fundamental rules"}},
+  {"id":8,"question":"Which country’s Constitution is the longest written constitution in the world?","options":{"a":"USA","b":"UK","c":"India","d":"France"},"answer":{"option":"c","text":"India"}},
+  {"id":9,"question":"The Constituent Assembly had—","options":{"a":"299 members","b":"200 members","c":"350 members","d":"150 members"},"answer":{"option":"a","text":"299 members"}},
+  {"id":10,"question":"Who was the first President of India?","options":{"a":"Sardar Patel","b":"Rajendra Prasad","c":"B.R. Ambedkar","d":"Radhakrishnan"},"answer":{"option":"b","text":"Rajendra Prasad"}},
+  {"id":11,"question":"The Preamble is the —","options":{"a":"Introduction to the Constitution","b":"Appendix","c":"Index","d":"Summary"},"answer":{"option":"a","text":"Introduction to the Constitution"}},
+  {"id":12,"question":"Secularism means—","options":{"a":"No religion is promoted by the State","b":"Government encourages one religion","c":"Religion controls the government","d":"Only majority religion matters"},"answer":{"option":"a","text":"No religion is promoted by the State"}},
+  {"id":13,"question":"India adopted parliamentary system from—","options":{"a":"USA","b":"UK","c":"Russia","d":"France"},"answer":{"option":"b","text":"UK"}},
+  {"id":14,"question":"Which event forced the leaders to form a constitution?","options":{"a":"Non-cooperation Movement","b":"Independence and Partition of India","c":"Quit India Movement","d":"Swadeshi Movement"},"answer":{"option":"b","text":"Independence and Partition of India"}},
+  {"id":15,"question":"The head of the State in India is—","options":{"a":"Prime Minister","b":"President","c":"Chief Justice","d":"Speaker"},"answer":{"option":"b","text":"President"}},
+  {"id":16,"question":"The idea of Fundamental Duties is borrowed from—","options":{"a":"USA","b":"UK","c":"USSR (Russia)","d":"France"},"answer":{"option":"c","text":"USSR (Russia)"}},
+  {"id":17,"question":"How many Fundamental Rights are there in the Indian Constitution?","options":{"a":"5","b":"6","c":"7","d":"8"},"answer":{"option":"b","text":"6"}},
+  {"id":18,"question":"Fraternity means—","options":{"a":"Brotherhood","b":"Freedom","c":"Justice","d":"Equality"},"answer":{"option":"a","text":"Brotherhood"}},
+  {"id":19,"question":"The Constitution of India was adopted on—","options":{"a":"15 August 1947","b":"26 January 1950","c":"26 November 1949","d":"2 October 1950"},"answer":{"option":"c","text":"26 November 1949"}},
+  {"id":20,"question":"Which of the following is a feature of Indian democracy?","options":{"a":"Rule of one person","b":"Military rule","c":"Rule of law","d":"No elections"},"answer":{"option":"c","text":"Rule of law"}},
+  {"id":21,"question":"The division of power between central and state governments is called—","options":{"a":"Federalism","b":"Unitarianism","c":"Monarchism","d":"Socialism"},"answer":{"option":"a","text":"Federalism"}},
+  {"id":22,"question":"Which part of the Constitution deals with Fundamental Rights?","options":{"a":"Part I","b":"Part II","c":"Part III","d":"Part IV"},"answer":{"option":"c","text":"Part III"}},
+  {"id":23,"question":"Which right was removed from Fundamental Rights in 44th Amendment?","options":{"a":"Right to Property","b":"Right to Equality","c":"Right to Freedom","d":"Right against Exploitation"},"answer":{"option":"a","text":"Right to Property"}},
+  {"id":24,"question":"India is a — form of Government","options":{"a":"Democratic","b":"Monarchical","c":"Dictatorial","d":"Theocratic"},"answer":{"option":"a","text":"Democratic"}},
+  {"id":25,"question":"Which term was added in the Preamble by the 42nd Amendment?","options":{"a":"Sovereign","b":"Democratic","c":"Secular & Socialist","d":"Republic"},"answer":{"option":"c","text":"Secular & Socialist"}},
+  {"id":26,"question":"The Constituent Assembly worked for about—","options":{"a":"1 year","b":"2 years","c":"2 years 11 months 18 days","d":"4 years"},"answer":{"option":"c","text":"2 years 11 months 18 days"}},
+  {"id":27,"question":"The term ‘Justice’ in Preamble refers to—","options":{"a":"Social, Economic & Political","b":"Only Social","c":"Only Economic","d":"Only Political"},"answer":{"option":"a","text":"Social, Economic & Political"}},
+  {"id":28,"question":"A secular state—","options":{"a":"Keeps equal distance from all religions","b":"Is anti-religion","c":"Gives priority to one religion","d":"Has state religion"},"answer":{"option":"a","text":"Keeps equal distance from all religions"}},
+  {"id":29,"question":"Which committee prepared the first draft constitution?","options":{"a":"Union Powers Committee","b":"Drafting Committee","c":"Advisory Committee","d":"Rules Committee"},"answer":{"option":"b","text":"Drafting Committee"}},
+  {"id":30,"question":"Which country inspired the idea of the Preamble?","options":{"a":"USA","b":"Russia","c":"France","d":"UK"},"answer":{"option":"a","text":"USA"}},
+  {"id":31,"question":"Who was the President of the Constituent Assembly?","options":{"a":"Jawaharlal Nehru","b":"Rajendra Prasad","c":"Sardar Patel","d":"B.R. Ambedkar"},"answer":{"option":"b","text":"Rajendra Prasad"}},
+  {"id":32,"question":"Liberty in the Preamble relates to—","options":{"a":"Thought, Expression, Belief, Faith, Worship","b":"Money","c":"Equality","d":"Social justice"},"answer":{"option":"a","text":"Thought, Expression, Belief, Faith, Worship"}},
+  {"id":33,"question":"The Indian Constitution provides universal adult franchise to—","options":{"a":"Citizens above 25","b":"Citizens above 18","c":"Citizens above 30","d":"Only men above 21"},"answer":{"option":"b","text":"Citizens above 18"}},
+  {"id":34,"question":"Who moved the ‘Objectives Resolution’?","options":{"a":"M.K. Gandhi","b":"Jawaharlal Nehru","c":"B.R. Ambedkar","d":"Sardar Patel"},"answer":{"option":"b","text":"Jawaharlal Nehru"}},
+  {"id":35,"question":"Indian Constitution is a —","options":{"a":"Rigid constitution","b":"Flexible constitution","c":"Partly rigid and partly flexible","d":"Unwritten"},"answer":{"option":"c","text":"Partly rigid and partly flexible"}},
+  {"id":36,"question":"A Constitution is important because—","options":{"a":"It gives laws","b":"It expresses ideals","c":"It defines political rules","d":"All the above"},"answer":{"option":"d","text":"All the above"}},
+  {"id":37,"question":"The term ‘Republic’ means—","options":{"a":"Hereditary ruler","b":"Elected head of State","c":"King rules","d":"Military rule"},"answer":{"option":"b","text":"Elected head of State"}},
+  {"id":38,"question":"Which Fundamental Right protects free speech?","options":{"a":"Right to Equality","b":"Right to Freedom","c":"Cultural Rights","d":"Right to Constitutional Remedies"},"answer":{"option":"b","text":"Right to Freedom"}},
+  {"id":39,"question":"The Indian Constitution ensures —","options":{"a":"Equality","b":"Freedom","c":"Justice","d":"All of these"},"answer":{"option":"d","text":"All of these"}},
+  {"id":40,"question":"The constitutional remedy for violation of Fundamental Rights is—","options":{"a":"Police complaint","b":"Write letters","c":"Approach Supreme Court / High Court","d":"Approach MP"},"answer":{"option":"c","text":"Approach Supreme Court / High Court"}},
+  {"id":41,"question":"How many schedules are there in the Indian Constitution?","options":{"a":"10","b":"12","c":"9","d":"8"},"answer":{"option":"b","text":"12"}},
+  {"id":42,"question":"‘Directive Principles of State Policy’ are—","options":{"a":"Non-justiciable guidelines","b":"Enforceable rights","c":"Criminal laws","d":"Rules for elections"},"answer":{"option":"a","text":"Non-justiciable guidelines"}},
+  {"id":43,"question":"The Constitution guarantees cultural rights to—","options":{"a":"Citizens only","b":"Minorities","c":"Government","d":"Police"},"answer":{"option":"b","text":"Minorities"}},
+  {"id":44,"question":"Adult Franchise promotes—","options":{"a":"Equality in voting","b":"Only rich can vote","c":"Only educated can vote","d":"Only men can vote"},"answer":{"option":"a","text":"Equality in voting"}},
+  {"id":45,"question":"The Constitution provides single citizenship from—","options":{"a":"USA","b":"Russia","c":"UK","d":"France"},"answer":{"option":"c","text":"UK"}},
+  {"id":46,"question":"The longest article in the Indian Constitution deals with—","options":{"a":"Finance","b":"Elections","c":"Citizenship","d":"Powers of Union and States"},"answer":{"option":"d","text":"Powers of Union and States"}},
+  {"id":47,"question":"The Constitution was signed by the members on—","options":{"a":"26 November 1949","b":"24 January 1950","c":"26 January 1950","d":"15 August 1947"},"answer":{"option":"b","text":"24 January 1950"}},
+  {"id":48,"question":"The Constitution divides power to avoid—","options":{"a":"Independence","b":"Dictatorship","c":"Elections","d":"Laws"},"answer":{"option":"b","text":"Dictatorship"}},
+  {"id":49,"question":"Sovereignty means—","options":{"a":"Foreign rule","b":"People have supreme power","c":"King has power","d":"Only army has power"},"answer":{"option":"b","text":"People have supreme power"}},
+  {"id":50,"question":"The ideals in the Preamble are borrowed from—","options":{"a":"USA","b":"France","c":"South Africa","d":"China"},"answer":{"option":"b","text":"France"}}
+];
+/*---------------------------------------------------------------
+    SECURITY FEATURES
+---------------------------------------------------------------*/
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+document.addEventListener('paste', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === "F12" || (e.ctrlKey && ['u','s','p'].includes(e.key.toLowerCase())))
+    e.preventDefault();
+});
+
+/*---------------------------------------------------------------
+     LOGIN + TIMER + RENDER QUESTIONS
+---------------------------------------------------------------*/
+let currentMobile = null;
+let remainingSeconds = 50 * 60;
+let timerInterval;
+let switchWarnings = 0;
+
+function validateMobile(m) { return /^\d{10}$/.test(m); }
+
+document.getElementById("studentLoginBtn").onclick = () => {
+  const mob = document.getElementById("mobile").value.trim();
+
+  if (!validateMobile(mob)) return alert("Enter valid 10-digit number");
+  if (localStorage.getItem("attempted_" + mob)) return alert("You already attempted!");
+
+  currentMobile = mob;
+  document.getElementById("prelogin").classList.add("hidden");
+  document.getElementById("quizCard").classList.remove("hidden");
+  document.getElementById("showMobile").textContent = mob;
+
+  loadQuestions();
+  startTimer();
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      switchWarnings++;
+      if (switchWarnings > 3) {
+        alert("Multiple tab switches detected. Auto-submitting.");
+        submitQuiz();
+      }
+    }
+  });
+};
+
+function loadQuestions() {
+  const qDiv = document.getElementById("questions");
+
+  QUESTIONS.forEach((q, index) => {
+    const div = document.createElement("div");
+    div.className = "q";
+
+    let html = `<strong>Q${index+1}.</strong> ${q.question}<br>`;
+
+    for (const key in q.options) {
+      html += `
+        <label style="margin-top:6px;">
+          <input type="radio" name="q${index}" value="${key}">
+          (${key.toUpperCase()}) ${q.options[key]}
+        </label><br>
+      `;
+    }
+    div.innerHTML = html;
+    qDiv.appendChild(div);
+  });
+}
+
+/*---------------------------------------------------------------
+    TIMER
+---------------------------------------------------------------*/
+function startTimer() {
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    const m = String(Math.floor(remainingSeconds / 60)).padStart(2,'0');
+    const s = String(remainingSeconds % 60).padStart(2,'0');
+    document.getElementById("timer").textContent = `${m}:${s}`;
+
+    if (remainingSeconds <= 0) submitQuiz();
+  }, 1000);
+}
+
+/*---------------------------------------------------------------
+    SUBMISSION
+---------------------------------------------------------------*/
+document.getElementById("submitBtn").onclick = () => {
+  if (confirm("Submit test?")) submitQuiz();
+};
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+
+  const answers = QUESTIONS.map((q, i) => {
+    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+    return selected ? selected.value : null;
+  });
+
+  const score = answers.reduce((acc, ans, idx) =>
+    ans === QUESTIONS[idx].answer ? acc + 1 : acc, 0);
+
+  localStorage.setItem("attempted_" + currentMobile, "1");
+
+  generatePDF(score, answers);
+  alert("Test submitted successfully!");
+  document.querySelectorAll("input,button").forEach(el => el.disabled = true);
+}
+
+/*---------------------------------------------------------------
+    PDF GENERATION
+---------------------------------------------------------------*/
+function generatePDF(score, answers) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFontSize(14);
+  doc.text("Indian Constitution Quiz – Result", 20, 20);
+  doc.text("Mobile: " + currentMobile, 20, 40);
+  doc.text(`Score: ${score} / ${QUESTIONS.length}`, 20, 60);
+
+  doc.save(`Quiz_${currentMobile}.pdf`);
+}
+</script>
+
+</body>
+</html>
